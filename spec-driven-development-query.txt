@@ -1,0 +1,46 @@
+❯ I am a software engineer by trade. At work, spec-driven development has become a dominant    paradigm. I am starting the process of informally describing a program I have wanted to      develop for a long time in text. I was thinking this project could be a decent one to        experiment with spec-driven development at home. But I'm open to being persuaded about how   or whether to use it.                                                                                                                                                                     What are your thoughts on spec-driven development in general? Is it still useful with the    latest frontier models? If I elect to use it, should I use a sequence of hard-coded text     prompts (this is the approach I take at work), use a skill, or something else?                                                                                                            What do you think?                                                                         
+
+
+● Is spec-driven development (SDD) still useful with frontier models?
+
+  Yes, but the reason has changed. Early SDD was partly a guardrail: models drifted, forgot context and made poor architecture choices, so you fenced them in with detailed specs. Current
+  models need much less of that. Where the spec still pays off now:
+
+  1. It makes you decide what you want. This is the main benefit, and it has nothing to do with the model. Most failed projects, agentic or not, fail on unclear intent rather than bad
+     code.
+  2. It's memory that outlasts a session. Context resets between sessions, and a spec in the repo is how decisions survive. "We chose X because Y" keeps you and the model from relitigating     it every week.
+  3. You can check the work against it. Acceptance criteria and examples give you, the model and your tests something concrete to verify. This is the part I'd invest in most. Specs that
+     turn into tests stay honest.
+  4. Non-goals. Strong models tend to add things you didn't ask for. A written "we are not doing X" list is cheap and works well.
+
+  Where it has lost value:
+
+  - Specifying implementation details. If you write out the class structure or the order of steps, you're often swapping in a worse design than the model would pick, and adding a document
+    you'll have to keep in sync with the code.
+  - Heavy upfront ceremony. A full requirements → design → tasks pipeline before any code runs is waterfall written in markdown. It works for well-understood work. It works poorly when
+    you're still discovering what you want.
+  - Stale specs. A spec that has drifted from the code is worse than none, because the model treats it as the truth.
+
+  Your project specifically
+
+  A personal project you've wanted to build for a long time is different from work in one important way: the main uncertainty is probably what you want, not how to build it. You'll learn
+  things from a working prototype that no amount of spec-writing will surface. So I'd avoid a rigid spec-first pipeline and use a loop like this:
+
+  1. Keep writing your informal description. It's your vision doc, and it's already the most important spec work.
+  2. Have the model interview you about it. Ask it to find ambiguities, contradictions, unstated assumptions and decisions you haven't made yet. Distill the answers into a short living
+     spec: goals, non-goals, user-visible behavior with concrete examples, constraints, open questions.
+  3. Spike the riskiest part end-to-end, early. Expect it to be thrown away. Then update the spec with what you learned.
+  4. Per feature, write a short spec, then implement. Plan mode in Claude Code works well here: it drafts the plan, you review and correct it, then it implements. Write acceptance criteria     as tests where you can.
+  5. Update the spec when a decision changes, in the same change as the code.
+
+  Hard-coded prompts vs. a skill vs. something else
+
+  - Hard-coded prompt sequence: at work its value is consistency across people and auditability. At home there's one person, so you mostly get the maintenance overhead and rigidity.
+  - Skill: a good way to package a workflow you'll reuse across projects. In Claude Code the line between the two is blurry anyway: a user-invocable skill (/spec-feature, say) is basically    a saved prompt with optional templates attached.
+  - What I'd actually do: start with nothing more than a CLAUDE.md, a docs/spec.md and plan mode. Run the loop above two or three times by hand. Then turn what you find yourself repeating
+    into a skill. If you design the process before you've used it, you'll build the wrong one.
+
+  That also makes it a fair experiment. You'll learn which parts of SDD earn their keep when the model is strong and nobody is enforcing the ceremony. That's useful to bring back to work,
+  since team processes usually lag behind what the models can do.
+
+  If you'd like, paste your description as it stands and I'll do step 2: interview you and list the decisions and gaps it doesn't settle yet.
