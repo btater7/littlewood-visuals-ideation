@@ -207,3 +207,210 @@ Can I write down that real-time use, an OBS plugin and Mac support are all out?
 ---
 
 Please let me know if you have follow-ups. We'll iterate as many times as needed until you're clear on what you want to build for the MVP. I'm leaning towards going the route of a formal requirements document, but feel free to push back and argue for alternate next steps.
+
+---
+
+# Round 2 (follow-ups)
+
+Same convention: answer on the `**A:**` lines; "default" accepts a stated default.
+
+## What I took from round 1
+
+- All recording (three Insta360 Link 2C webcams plus audio) happens on one laptop. A new
+  recorder/orchestrator program starts and stops Reaper and the cameras together, with
+  auto-stop after N seconds of silence.
+- Reaper is the DAW. Three tracks: DJ mixer output, dry guitar (muted, analysis only),
+  wet guitar. A Reaper template adapted from the Ableton one is part of the MVP.
+- `prbox` is only a file drop. A watcher on the home desktop picks up new sets, processes
+  them overnight, and uploads the results back (and the audio to SoundCloud).
+- Everything is driven by a timeline/config file with GIMP-style layers (layer 0 =
+  background visuals) and optional default rotations for cameras and looks.
+- Expensive stages (cutouts especially) are cached, so a timeline edit doesn't force a
+  full re-run.
+- MVP looks: black/white silhouette, black and white, unprocessed, silhouette with a
+  configurable border, audio-reactive border pulse. Waveform border is a stretch goal.
+- MVP also includes: colour keying and GPU cutouts (selectable), time-based camera
+  schedule, looping/list backgrounds, beat pulse plus rare effects, logo layer, 16:9 full
+  output, 9:16 highlight clips with person tracking.
+- Later: Littlewood renderer, guitar MIDI, note counter, sheet music, fretboard overlay,
+  logo morphing, eyes-only, transitions, temporary effects, plugin architecture.
+
+## Two things I'd push back on
+
+**Sync is not automatic on one machine.** One computer does not mean one clock. Each
+webcam times its own frames, and the audio interface times its own samples; neither
+follows the laptop's system clock. Over an hour they can still drift by several frames.
+What one machine does give us is a way to measure it exactly. The cheapest reliable
+method is the one you called wasteful: have the recorder put a copy of the Reaper mix
+(a line feed, not the webcam microphones) into each video file as its audio track.
+Encoding one audio track costs almost nothing. The post-processor then matches that track
+against the bounced audio and gets both the offset and any drift, with no manual step.
+See question 2.
+
+**The MVP is now four programs.** Recorder, watcher/uploader, post-processor, and the
+Reaper template with headless bounce. That is fine, but I'd build and accept them in
+milestones (question 12), and I'd test the recording side on real hardware before the
+requirements are final, because nothing on paper can tell us whether a laptop can record
+three cameras while running Reaper.
+
+**User note**: fair enough.
+
+## On a formal requirements document
+
+I agree with doing it, with one condition. The scope now has hard constraints, several
+components and a config format that everything hangs on; numbered requirements with
+testable acceptance criteria will pay for themselves. The condition is that two questions
+get answered by short hardware tests first, since the requirements depend on them:
+whether the chosen laptop can capture three cameras plus Reaper without dropped frames
+(and at what resolution), and how much drift there is between video and audio over an
+hour. I'd keep the document to requirements and acceptance criteria, and leave design
+choices out of it.
+
+## Questions
+
+### 1. Which laptop, and does the recorder need to run on both?
+Your friend's laptop is a 2021 MacBook Pro (M1 Max, 32 GB, macOS 14). Yours is a Windows
+HP with a low-power Core Ultra 7 255U. From the specs, the Mac is the stronger recording
+machine: it has hardware video encoders built for several streams at once. But that makes
+the recorder a macOS program, and I had proposed Mac support as a non-goal.
+
+**Default:** run the capture test on both, pick one, and build the recorder for that one
+operating system only.
+
+**A:** Agreed
+
+### 2. Sync method
+**Default:** the recorder writes a line-feed copy of the Reaper mix into every camera
+file, and keeps each frame's arrival timestamp. The post-processor aligns on that audio
+and corrects drift. Acceptable?
+
+**A:** Yes
+
+### 3. Camera modes: can you run this on the laptop with a camera attached?
+I can't see the cameras from the desktop. From memory (unverified), the Link 2C does 4K
+at up to 30 fps and 1080p at up to 60 fps. On Windows:
+
+    ffmpeg -f dshow -list_options true -i video="Insta360 Link 2C"
+
+On the Mac:
+
+    ffmpeg -f avfoundation -list_devices true -i ""
+
+Paste the output here. (The device name may differ; `-list_devices true` shows it.)
+
+**A:**
+
+### 4. 4K at 30 fps or 1080p at 60 fps?
+If my memory of the modes is right, this is the trade. 4K30 gives a sharp 9:16 crop
+(a vertical slice of a 4K frame is 1215x2160, enough for full 1080x1920). 1080p60 gives
+smoother motion, but a 9:16 crop is only 608x1080 and would be upscaled. The reference
+video was 30 fps.
+
+**Default:** capture 4K30, output 1080p30 (16:9) and 1080x1920 at 30 fps (9:16).
+
+**A:**
+
+### 5. Camera settings
+Auto-exposure, auto white balance, autofocus, HDR and the Link's auto-framing all change
+the picture during a set, which hurts keying and makes cuts between cameras look uneven.
+
+**Default:** the recorder (or a documented checklist) locks all of them before recording.
+
+**A:**
+
+### 6. Audio hardware and the DJ side
+Which audio interface, and how many inputs? Is the DJ on hardware decks and a mixer, or on
+software running on the same laptop? Is the wet guitar an amp plugin running live inside
+Reaper, or a hardware unit whose output is recorded?
+
+**A:**
+
+### 7. Where the final mix is rendered
+Rendering the mastered mix on the home desktop needs Reaper there too, with the same
+plugins installed and licensed.
+
+**Default:** the mastering chain uses only Reaper's built-in plugins, and the desktop
+renders it headlessly from the uploaded project. The wet guitar is recorded as audio, so
+no amp plugin is needed at render time. Alternative: the laptop bounces the mix after
+recording and uploads the WAV.
+
+**A:**
+
+### 8. The Ableton template
+Where is the Ableton Live template I should adapt for Reaper?
+
+**A:**
+
+### 9. `prbox` details
+- What is the upload path and how do the three machines connect (same network, or over the
+  internet)? Raw 4K from three cameras could be 100-300 GB per set, depending on codec.
+- **Default:** the recorder writes a small "set complete" marker file last, and the
+  watcher ignores a set until it appears, so half-uploaded sets are never processed.
+- How long should raw footage and cached cutouts be kept on the desktop? D: has 589 GB
+  free today.
+
+**A:**
+
+### 10. SoundCloud
+Uploading needs API credentials from SoundCloud, and I don't know whether they are
+currently issuing them.
+
+**Default:** upload as private, so nothing is published without one of you looking at it
+first; and treat SoundCloud as the last MVP milestone, droppable if API access is a
+problem. Which audio format do you want uploaded (WAV, FLAC, MP3)?
+
+**A:**
+
+### 11. Highlight clips without guitar MIDI
+Guitar MIDI is post-MVP, so the MVP needs a simpler signal for "something is happening".
+
+**Default:** score each moment by how busy the dry guitar track is (how many note attacks
+per second), pick the top N non-overlapping windows, and cut each clip at the timeline's
+camera changes. N, clip length (15-60 s) and minimum spacing are configurable. Is a
+full-length 9:16 version also wanted, or clips only?
+
+**A:**
+
+### 12. Milestones inside the MVP
+**Default order:**
+
+1. Hardware tests: capture load and drift (throwaway code).
+2. Post-processor core on faked input from the August clips: timeline file, layers,
+   colour keying, looks, camera schedule, logo, backgrounds, 16:9 output, caching.
+3. Recorder plus Reaper template; first real three-camera set.
+4. Audio alignment and headless bounce; beat pulse and rare effects.
+5. GPU cutouts; silhouette borders and border pulse.
+6. 9:16 highlight clips.
+7. Watcher, upload back to `prbox`, SoundCloud.
+
+**A:**
+
+### 13. Config format
+**Default:** YAML, checked against a published schema. It allows comments (JSON does
+not), reads well with times written as `05:25`, any language can load it, and editors
+such as VS Code give autocomplete and error marks from the schema. Two files: fixed
+project settings (cameras, output formats, paths) and a per-set timeline (layers, camera
+schedule, looks, effects), where explicit entries override the default rotations.
+
+**A:**
+
+### 14. Implementation language
+**Default:** the post-processor engine in C++ with CUDA and the GPU video decoder and
+encoder. The AI stages that only exist as Python models (cutouts, beat tracking) run as
+separate cached steps that write files the engine reads, so the engine never depends on
+Python. The recorder and watcher are small and can be whatever suits the chosen laptop.
+
+**A:**
+
+### 15. Gear in the silhouettes
+In the reference, the laptop and mixer are part of the silhouette. Person-only AI models
+would drop them.
+
+**Default:** the GPU cutout keeps the gear, matching the colour-key result.
+
+**A:**
+
+### 16. Working name
+Suggestions: `greenroom`, `backdrop`, `keylight`. Or your own.
+
+**A:**
